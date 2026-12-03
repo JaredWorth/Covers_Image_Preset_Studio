@@ -102,7 +102,7 @@ button { font-family: inherit; }
 .landing__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .landing__content { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px; }
 .landing__logo { width: clamp(170px, 14.6vw, 300px); height: auto; display: block; margin-bottom: clamp(24px, 2.4vw, 48px); }
-.landing__title { margin: 0; font-family: 'Inter', sans-serif; font-weight: 800; font-size: clamp(52px, 7.6vw, 160px); line-height: 0.92; letter-spacing: -0.025em; color: #FFFFFF; text-transform: uppercase; }
+.landing__title { margin: 0; font-family: 'Founders Grotesk', 'Inter', sans-serif; font-weight: 700; font-size: clamp(52px, 7.6vw, 160px); line-height: 0.92; letter-spacing: -0.025em; color: #FFFFFF; text-transform: uppercase; }
 .landing__tagline { display: flex; align-items: center; gap: 0.9em; margin-top: clamp(24px, 2.4vw, 48px); font-family: var(--mono); font-weight: 400; font-size: clamp(18px, 2.2vw, 44px); letter-spacing: 0.42em; color: var(--orange); text-transform: uppercase; }
 .landing__tagline .dot { letter-spacing: 0; }
 .landing__upload { margin-top: clamp(24px, 2.4vw, 46px); display: flex; align-items: center; justify-content: center; width: clamp(260px, 25.5vw, 490px); height: clamp(52px, 4.1vw, 78px); background: var(--orange); color: #FFFFFF; font-family: 'InterLocal', Inter, sans-serif; font-weight: 600; font-size: clamp(17px, 1.3vw, 25px); border-radius: 999px; cursor: pointer; }

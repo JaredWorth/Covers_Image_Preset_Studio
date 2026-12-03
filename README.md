@@ -24,4 +24,4 @@ Every push to `main` builds the site and publishes it to GitHub Pages (`.github/
 
 ## Fonts
 
-Founders Grotesk Bold (licensed; only the "Applying preset…" label) and Inter are bundled from `src/fonts/`, the same files the promo builders use. Inter ExtraBold (landing title) and IBM Plex Mono come from npm (`@fontsource`). Icons are Phosphor (`@phosphor-icons/react`).
+Founders Grotesk Bold (licensed; the landing title and the "Applying preset…" label) and Inter are bundled from `src/fonts/`, the same files the promo builders use. IBM Plex Mono comes from npm (`@fontsource`). Icons are Phosphor (`@phosphor-icons/react`).
