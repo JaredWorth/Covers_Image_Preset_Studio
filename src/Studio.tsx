@@ -21,8 +21,8 @@ interface State {
   mode: Mode; layout: number; split: number; dragging: boolean; cropMode: boolean;
   drag: { slot: number; x: number; y: number } | null;
   busy: boolean; progress: number; names: (string | undefined)[]; views: View[];
-  /** Editor-typed export filename per slot (raw text while typing; undefined = use the default name). */
-  slugs: (string | undefined)[];
+  /** Editor-typed download name (raw while typing, slug once the field is left); undefined = the default name. */
+  slug: string | undefined;
   count: number; ms: number; brandOn: boolean; mosaic: boolean; mosaicIdx: number;
 }
 
@@ -35,7 +35,7 @@ const slugify = (v: string) => v.normalize('NFKD').replace(/[\u0300-\u036f]/g, '
 export class Studio extends Component<object, State> {
   state: State = {
     mode: 'split', layout: 1, split: 50, dragging: false, cropMode: false, drag: null,
-    busy: false, progress: 0, names: [], slugs: [], views: [0, 1, 2, 3].map(() => ({ ...DEFAULT_VIEW })),
+    busy: false, progress: 0, names: [], slug: undefined, views: [0, 1, 2, 3].map(() => ({ ...DEFAULT_VIEW })),
     count: 0, ms: 0, brandOn: true, mosaic: false, mosaicIdx: 0,
   };
 
@@ -72,15 +72,16 @@ export class Studio extends Component<object, State> {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
+      // A new photo in the slot that names the file starts a new graphic, so drop the typed name.
+      const ns = this.nameSlot(), resetSlug = ns < 0 || ns === slot;
       if (this.urls[slot]) URL.revokeObjectURL(this.urls[slot]!);
       this.urls[slot] = url;
       this.imgs[slot] = img;
       // Functional update: several files can finish loading in the same tick.
       this.setState(st => {
         const names = st.names.slice(); names[slot] = file.name;
-        const slugs = st.slugs.slice(); slugs[slot] = undefined;
         const views = st.views.slice(); views[slot] = { ...DEFAULT_VIEW };
-        return { names, slugs, views, count: this.imgs.filter(Boolean).length };
+        return { names, views, count: this.imgs.filter(Boolean).length, slug: resetSlug ? undefined : st.slug };
       }, () => this.schedule(false));
     };
     img.onerror = () => { if (this.imgs[slot] === 'pending') this.imgs[slot] = null; URL.revokeObjectURL(url); };
@@ -110,12 +111,12 @@ export class Studio extends Component<object, State> {
   };
 
   removeSlot = (slot: number) => () => {
+    const resetSlug = this.nameSlot() === slot;
     this.imgs[slot] = null;
     if (this.urls[slot]) { URL.revokeObjectURL(this.urls[slot]!); this.urls[slot] = null; }
     this.setState(st => {
       const names = st.names.slice(); names[slot] = undefined;
-      const slugs = st.slugs.slice(); slugs[slot] = undefined;
-      return { names, slugs, count: this.imgs.filter(Boolean).length };
+      return { names, count: this.imgs.filter(Boolean).length, slug: resetSlug ? undefined : st.slug };
     }, () => this.schedule(false));
   };
 
@@ -335,22 +336,21 @@ export class Studio extends Component<object, State> {
     return -1;
   }
 
-  /** The editor's slug if set, else `<photo name>[_Nup]_covers.webp`. */
-  exportName() {
+  /** Default name without extension: `<photo name>[_Nup]_covers`. */
+  defaultStem() {
     const s = this.state, i = this.nameSlot();
-    const slug = i >= 0 ? slugify(s.slugs[i] ?? '') : '';
-    if (slug) return slug + '.webp';
     const first = (i >= 0 && s.names[i]) || 'image';
-    return stripExt(first) + (s.layout > 1 ? '_' + s.layout + 'up' : '') + '_covers.webp';
+    return stripExt(first) + (s.layout > 1 ? '_' + s.layout + 'up' : '') + '_covers';
   }
 
-  setSlug = (i: number, v: string | undefined) => this.setState(st => {
-    const slugs = st.slugs.slice(); slugs[i] = v;
-    return { slugs };
-  });
-  onSlugInput = (i: number) => (e: ChangeEvent<HTMLInputElement>) => this.setSlug(i, e.target.value);
+  /** The editor's slug if set, else the default name. */
+  exportName() {
+    return (slugify(this.state.slug ?? '') || this.defaultStem()) + '.webp';
+  }
+
+  onSlugInput = (e: ChangeEvent<HTMLInputElement>) => this.setState({ slug: e.target.value });
   /** Tidy to a slug when the field is left; an empty field goes back to the default name. */
-  onSlugBlur = (i: number) => (e: ChangeEvent<HTMLInputElement>) => this.setSlug(i, slugify(e.target.value) || undefined);
+  onSlugBlur = (e: ChangeEvent<HTMLInputElement>) => this.setState({ slug: slugify(e.target.value) || undefined });
 
   onDownload = () => {
     const after = this.afterRef.current;
@@ -374,7 +374,7 @@ export class Studio extends Component<object, State> {
     const pct = (v: number, of: number) => ((v / of) * 100).toFixed(3) + '%';
 
     const empty: { i: number; box: CSSProperties; label: string }[] = [];
-    const panels: { i: number; tag: string; name: string; zoom: number; names: boolean }[] = [];
+    const panels: { i: number; tag: string; name: string; zoom: number }[] = [];
     const nameSlot = this.nameSlot();
     const marks: { i: number; box: CSSProperties; cx: string; cy: string; zoom: number }[] = [];
     for (let i = 0; i < s.layout; i++) {
@@ -385,7 +385,7 @@ export class Studio extends Component<object, State> {
         empty.push({ i, box, label: s.layout === 1 ? 'Drop an image to grade' : 'Add image ' + (i + 1) });
         continue;
       }
-      panels.push({ i, tag: s.layout > 1 ? String(i + 1) : 'IMG', name: s.names[i] || 'image', zoom: Math.round(v.z * 100), names: i === nameSlot });
+      panels.push({ i, tag: s.layout > 1 ? String(i + 1) : 'IMG', name: s.names[i] || 'image', zoom: Math.round(v.z * 100) });
       if (s.cropMode) {
         const c = cropFor(img, v, rr);
         marks.push({
@@ -514,25 +514,26 @@ export class Studio extends Component<object, State> {
               <button className="btn btn--outline" onClick={this.onDownload}>
                 <DownloadSimple weight="bold" size={16} />Download WebP
               </button>
-              {nameSlot >= 0 && <span className="saves-as">Saves as <b>{this.exportName()}</b></span>}
+              {nameSlot >= 0 && (
+                <label className="save-as" title="File name for the download. Typed names become a web-friendly slug (lowercase, hyphens).">
+                  <span className="save-as__label">Save as</span>
+                  <span className="save-as__field">
+                    <input type="text" spellCheck={false} aria-label="Download file name"
+                      value={s.slug ?? this.defaultStem()} onChange={this.onSlugInput} onBlur={this.onSlugBlur}
+                      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+                    <span className="save-as__ext">.webp</span>
+                  </span>
+                </label>
+              )}
             </div>
             {panels.length > 0 && (
               <div className="photos">
                 <span className="photos__title">Photos</span>
                 {panels.map(p => (
-                  <div key={p.i} className={'photo' + (p.names ? ' photo--named' : '')}>
+                  <div key={p.i} className="photo">
                     <span className="photo__tag">{p.tag}</span>
-                    {p.names ? (
-                      <input className="photo__slug" type="text" spellCheck={false} aria-label="Export file name"
-                        title={'File name for the download. Original: ' + p.name}
-                        value={s.slugs[p.i] ?? stripExt(p.name)} onChange={this.onSlugInput(p.i)} onBlur={this.onSlugBlur(p.i)}
-                        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-                    ) : (
-                      <>
-                        <span className="photo__name">{p.name}</span>
-                        <span style={{ flex: 1, minWidth: 12 }} />
-                      </>
-                    )}
+                    <span className="photo__name">{p.name}</span>
+                    <span style={{ flex: 1, minWidth: 12 }} />
                     <MagnifyingGlassPlus size={15} color="#4E5D6C" />
                     <input type="range" min={100} max={260} step={5} value={p.zoom} onChange={this.onZoom(p.i)} className="photo__zoom" />
                     <span className="photo__zoom-label">{p.zoom}%</span>

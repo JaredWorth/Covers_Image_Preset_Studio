@@ -20,7 +20,7 @@ Every push to `main` builds the site and publishes it to GitHub Pages (`.github/
 - **Layouts:** `src/lib/layout.ts` holds the 1200 × 675 output frame, the equal-column layouts (5px white separators) and the five 4-up mosaic templates (12px gutters, 16px inner corners, the orange `mosaic-bg.png` behind them).
 - **Crop:** each slot keeps a focal point and zoom (100–260%). Adjust Crop lets editors drag the photo inside its frame and scroll to zoom; the sidebar has a zoom slider, recentre, replace and remove per photo.
 - **Brand presence:** an optional bottom fade with the Covers lockup centred at the base.
-- **Export:** the graded canvas as WebP at quality 1. The first photo's row in Photos has a file-name box: whatever the editor types becomes an SEO slug (lowercase, hyphens, no accents or symbols) and the download is `<slug>.webp`. Left empty, the name is `<first photo>[_Nup]_covers.webp`. "Saves as" under the download button shows the exact name.
+- **Export:** the graded canvas as WebP at quality 1. The **Save as** box under the download button sets the file name: whatever the editor types becomes an SEO slug (lowercase, hyphens, no accents or symbols) and the download is `<slug>.webp`. Left empty, it is `<first photo>[_Nup]_covers.webp`. Uploading, replacing or removing the first photo resets it.
 
 ## Fonts
 
